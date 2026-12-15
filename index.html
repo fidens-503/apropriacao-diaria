@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Fidens | Apropriação Diária de Mão de Obra Direta</title>
+<style>
+:root{--navy:#0a2043;--green:#79b92b;--bg:#f2f4f7;--line:#d7dce2;--muted:#657180}*{box-sizing:border-box}body{margin:0;background:var(--bg);font:15px Arial,sans-serif;color:#263342}.wrap{max-width:1120px;margin:32px auto;padding:0 16px}.panel{background:#fff;border-radius:12px;padding:28px;box-shadow:0 3px 18px #10204012}.brand{color:var(--navy);font-size:27px;font-weight:700;text-align:center;margin:8px 0}.sub{text-align:center;color:var(--muted);margin-bottom:28px}.tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:22px}.tabs button,.primary,.secondary{border:0;border-radius:7px;padding:12px 18px;font-weight:700;cursor:pointer}.tabs button{background:#e9edf2;color:var(--navy)}.tabs button.active,.primary{background:#19385f;color:white}.secondary{background:#e9edf2;color:var(--navy)}h2{font-size:19px;color:var(--navy);border-bottom:2px solid var(--line);padding-bottom:10px;margin:24px 0 16px}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:15px}.field label{display:block;margin-bottom:7px;font-weight:600}.field input,.field select,.field textarea{width:100%;padding:12px;border:1px solid #cfd5dc;border-radius:7px;background:white;font:inherit}.field.full{grid-column:1/-1}.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}.hint{font-size:13px;color:var(--muted);margin-top:8px}.hidden{display:none!important}.table-wrap{overflow:auto;margin-top:15px}table{border-collapse:collapse;width:100%;font-size:13px}th,td{border:1px solid #cfd5dc;padding:9px;text-align:left;white-space:nowrap}th{background:#edf1f5;color:var(--navy)}.filters{display:flex;gap:12px;flex-wrap:wrap;align-items:end}.filters .field{min-width:180px;flex:1}.empty{color:var(--muted);padding:22px;text-align:center;background:#f7f8fa;border-radius:8px}.danger{background:#a83232;color:white}.print-head{display:none}.small{font-size:12px;color:var(--muted)}
+/* Ajustes responsivos para celulares e tablets */
+.table-wrap{-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain;max-width:100%}
+.table-wrap table{min-width:980px}
+button,input,select,textarea{touch-action:manipulation}
+@media(max-width:760px){
+  body{font-size:16px}
+  .wrap{width:100%;max-width:none;margin:0 auto;padding:0}
+  .panel{border-radius:0;padding:16px 14px;min-height:100vh;box-shadow:none}
+  .brand{font-size:21px;line-height:1.25;margin:8px 0}
+  .sub{font-size:13px;margin-bottom:18px}
+  .tabs{display:grid;grid-template-columns:1fr;gap:8px;margin-bottom:18px}
+  .tabs button{width:100%;min-height:48px;font-size:15px;text-align:center}
+  h2{font-size:18px;margin:20px 0 14px}
+  .grid{grid-template-columns:minmax(0,1fr);gap:13px}
+  .field,.field.full{grid-column:1/-1;min-width:0;width:100%}
+  .field label{font-size:15px}
+  .field input,.field select,.field textarea{width:100%;min-height:48px;padding:13px 12px;font-size:16px;border-radius:8px}
+  .actions{display:grid;grid-template-columns:1fr;gap:9px}
+  .actions button,.filters button{width:100%;min-height:48px;font-size:15px}
+  .filters{display:grid;grid-template-columns:1fr;gap:12px;align-items:stretch}
+  .filters .field{min-width:0;width:100%}
+  .table-wrap{margin:12px -2px 0;padding-bottom:5px}
+  .table-wrap table{min-width:1000px;font-size:13px}
+  th,td{padding:10px 9px}
+  .hint{font-size:13px;line-height:1.45}
+  .empty{padding:18px 12px}
+  #printArea{overflow-wrap:anywhere}
+}
+@media(min-width:761px) and (max-width:980px){
+  .wrap{padding:0 12px}
+  .panel{padding:22px}
+  .grid{gap:12px}
+  .table-wrap table{min-width:950px}
+}
+@media print{body{background:white}.wrap{max-width:none;margin:0;padding:0}.panel{box-shadow:none;padding:0}.brand,.sub,.tabs,.noprint{display:none!important}#printArea{display:block!important}.print-head{display:block;text-align:center;margin-bottom:14px}.print-head h1{font-size:18px;color:#000}.print-head p{margin:4px}.print-table{width:100%;font-size:10px}.print-table th,.print-table td{padding:6px;white-space:normal}.signature{display:flex;justify-content:space-around;gap:35px;margin-top:45px}.signature div{border-top:1px solid #222;width:42%;text-align:center;padding-top:7px;font-size:11px}.page-break{break-after:page}}
+</style></head>
+<body><div class="wrap"><main class="panel">
+<div class="brand">APROPRIAÇÃO DIÁRIA DE MÃO DE OBRA DIRETA</div><div class="sub">FIDENS · Registro diário de mão de obra</div>
+<div class="tabs noprint"><button class="active" data-tab="entry">Lançamento diário</button><button data-tab="monthly">Planilha mensal</button><button data-tab="print">Impressão e assinatura</button></div>
+<section id="entry" class="tab">
+<h2>Identificação do colaborador</h2><div class="grid">
+<div class="field"><label for="nome">Nome</label><select id="nome"><option value="">Selecione o colaborador</option></select><div class="hint">Cadastre nomes na opção “Gerenciar colaboradores”.</div></div>
+<div class="field"><label for="funcao">Função</label><select id="funcao"><option value="">Selecione a função</option></select></div>
+<div class="field"><label for="data">Data</label><input id="data" type="date"></div>
+<div class="field"><label for="local">Local</label><select id="local"><option value="">Selecione o local</option></select></div>
+<div class="field full"><label for="atividade">Atividade</label><select id="atividade"><option value="">Selecione a atividade</option></select></div>
+</div>
+<h2>Jornada de trabalho</h2><div class="grid">
+<div class="field"><label for="inicio">Início do turno</label><input id="inicio" type="time"></div>
+<div class="field"><label for="almocoI">Início do almoço</label><input id="almocoI" type="time"></div>
+<div class="field"><label for="almocoF">Término do almoço</label><input id="almocoF" type="time"></div>
+<div class="field"><label for="fim">Término do turno</label><input id="fim" type="time"></div>
+</div><div class="actions"><button class="primary" id="save">Salvar lançamento</button><button class="secondary" id="clear">Limpar formulário</button><button class="secondary" id="manage">Gerenciar colaboradores</button></div><p class="hint">O total de horas é calculado automaticamente e aparece somente na planilha mensal. O lançamento fica salvo neste navegador.</p>
+</section>
+<section id="monthly" class="tab hidden"><h2>Planilha mensal de apropriação</h2><div class="filters noprint"><div class="field"><label for="period">Mês de referência</label><input id="period" type="month"></div><button class="secondary" id="export">Exportar para Excel (CSV)</button></div><p class="hint">Período considerado: dia 21 do mês selecionado até dia 20 do mês seguinte.</p><div id="monthlyTable" class="table-wrap"></div></section>
+<section id="print" class="tab hidden"><h2 class="noprint">Relatório diário para impressão e assinatura</h2><div class="filters noprint"><div class="field"><label for="printDate">Data</label><input id="printDate" type="date"></div><div class="field"><label for="printLocal">Local</label><select id="printLocal"><option value="">Todos os locais</option></select></div><button class="primary" id="doPrint">Imprimir / Salvar em PDF</button></div><div id="printArea"></div></section>
+</main></div>
+<script>
+const FUNCOES=['Ajudante','Auxiliar de Serviços Gerais','Eletricista CA','Encarregado','Oficiais de Rapel','Oficial de Pedreiro','Técnico de Meio Ambiente','Técnico de Segurança do Trabalho'];
+const LOCAIS=['BH-01','CANTEIRO FIDENS','DIQUE 2','DTR-06','DTR-09','DTR-14','ESPERANÇA 01','ESPERANÇA 02','FERTECO','FERTECO 02','IZAPITA','PARQUE DA CACHOEIRA','PONTE P2','REMANSO 3','TCF','TCF NORTE','VIAS DE ACESSO'];
+const ATIVIDADES=['Acompanhamento e transporte de rejeito','Apoio a dobra e recebimento de material','Apoio a dobra, segregação e carregamento de material','Apoio a sinalização','Apoio ao pit stop','Apoio as atividades de recebimento de rejeito','Apoio as atividades de remoção de topsoil com a Sete'];
+const $=id=>document.getElementById(id);const get=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}};let rows=get('fidens_rows',[]),names=get('fidens_names',[]),editing=null;
+function options(id,arr,first){$(id).innerHTML=`<option value="">${first}</option>`+arr.map(x=>`<option>${esc(x)}</option>`).join('')}
+function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+options('funcao',FUNCOES,'Selecione a função');options('local',LOCAIS,'Selecione o local');options('atividade',ATIVIDADES,'Selecione a atividade');options('printLocal',LOCAIS,'Todos os locais');
+function refreshNames(){options('nome',names,'Selecione o colaborador')};refreshNames();
+function mins(t){if(!t)return null;let [h,m]=t.split(':').map(Number);return h*60+m}function hours(r){let a=mins(r.inicio),b=mins(r.fim),c=mins(r.almocoI),d=mins(r.almocoF);if([a,b,c,d].some(x=>x===null))return 0;let total=(b-a)-(d-c);if(total<0)total+=1440;return Math.max(0,total)/60}function fmt(n){let m=Math.round(n*60);return `${Math.floor(m/60)}h${String(m%60).padStart(2,'0')}`}
+function val(id){return $(id).value}function clear(){['nome','funcao','data','local','atividade','inicio','almocoI','almocoF','fim'].forEach(x=>$(x).value='');editing=null;$('save').textContent='Salvar lançamento'}
+$('save').onclick=()=>{let r={nome:val('nome'),funcao:val('funcao'),data:val('data'),local:val('local'),atividade:val('atividade'),inicio:val('inicio'),almocoI:val('almocoI'),almocoF:val('almocoF'),fim:val('fim')};if(Object.values(r).some(x=>!x)){alert('Preencha todos os campos antes de salvar.');return}if(hours(r)<=0){alert('Confira os horários informados. O total calculado precisa ser maior que zero.');return}if(editing!==null)rows[editing]=r;else rows.push(r);localStorage.setItem('fidens_rows',JSON.stringify(rows));clear();renderMonthly();alert('Lançamento salvo neste navegador.')};$('clear').onclick=clear;
+$('manage').onclick=()=>{let raw=prompt('Digite os nomes dos colaboradores separados por ponto e vírgula. Isso substituirá a lista atual:');if(raw===null)return;names=raw.split(';').map(x=>x.trim()).filter(Boolean);localStorage.setItem('fidens_names',JSON.stringify(names));refreshNames()};
+function periodRange(p){if(!p)return null;let [y,m]=p.split('-').map(Number);let start=new Date(y,m-1,21),end=new Date(y,m,20,23,59,59);return [start,end]}
+function inPeriod(r,p){let range=periodRange(p);if(!range||!r.data)return false;let d=new Date(r.data+'T12:00:00');return d>=range[0]&&d<=range[1]}
+function renderMonthly(){let p=val('period');let list=rows.map((r,i)=>({...r,_i:i})).filter(r=>inPeriod(r,p)).sort((a,b)=>a.data.localeCompare(b.data)||a.nome.localeCompare(b.nome));if(!list.length){$('monthlyTable').innerHTML='<div class="empty">Nenhum lançamento encontrado para este período.</div>';return}$('monthlyTable').innerHTML=`<table><thead><tr><th>Nome</th><th>Função</th><th>Data</th><th>Local</th><th>Atividade</th><th>Início turno</th><th>Início almoço</th><th>Término almoço</th><th>Término turno</th><th>Total de horas</th><th class="noprint">Ação</th></tr></thead><tbody>${list.map(r=>`<tr><td>${esc(r.nome)}</td><td>${esc(r.funcao)}</td><td>${r.data.split('-').reverse().join('/')}</td><td>${esc(r.local)}</td><td>${esc(r.atividade)}</td><td>${r.inicio}</td><td>${r.almocoI}</td><td>${r.almocoF}</td><td>${r.fim}</td><td>${fmt(hours(r))}</td><td class="noprint"><button class="secondary" onclick="editRow(${r._i})">Editar</button> <button class="secondary danger" onclick="delRow(${r._i})">Excluir</button></td></tr>`).join('')}</tbody></table>`}
+window.editRow=i=>{let r=rows[i];['nome','funcao','data','local','atividade','inicio','almocoI','almocoF','fim'].forEach(k=>$(k).value=r[k]);editing=i;document.querySelector('[data-tab="entry"]').click();$('save').textContent='Atualizar lançamento'};window.delRow=i=>{if(confirm('Excluir este lançamento?')){rows.splice(i,1);localStorage.setItem('fidens_rows',JSON.stringify(rows));renderMonthly();renderPrint()}};
+$('period').addEventListener('change',renderMonthly);$('period').value=new Date().toISOString().slice(0,7);renderMonthly();
+function csv(){let p=val('period'),list=rows.filter(r=>inPeriod(r,p));let head=['Nome','Função','Data','Local','Atividade','Início turno','Início almoço','Término almoço','Término turno','Total de horas'];let data=[head,...list.map(r=>[r.nome,r.funcao,r.data.split('-').reverse().join('/'),r.local,r.atividade,r.inicio,r.almocoI,r.almocoF,r.fim,fmt(hours(r))])];let out='\ufeff'+data.map(line=>line.map(x=>'"'+String(x??'').replace(/"/g,'""')+'"').join(';')).join('\r\n');let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([out],{type:'text/csv;charset=utf-8;'}));a.download=`apropriacao_${p||'periodo'}.csv`;a.click();URL.revokeObjectURL(a.href)}$('export').onclick=csv;
+function renderPrint(){let d=val('printDate'),l=val('printLocal');let list=rows.filter(r=>(!d||r.data===d)&&(!l||r.local===l)).sort((a,b)=>a.local.localeCompare(b.local)||a.nome.localeCompare(b.nome));if(!list.length){$('printArea').innerHTML='<div class="empty noprint">Nenhum lançamento encontrado para os filtros selecionados.</div>';return}let groups={};list.forEach(r=>(groups[r.local]??=[]).push(r));$('printArea').innerHTML=Object.entries(groups).map(([local,rs])=>`<div class="page-break"><div class="print-head"><h1>FIDENS — APROPRIAÇÃO DIÁRIA DE MÃO DE OBRA DIRETA</h1><p><b>Local:</b> ${esc(local)} &nbsp; <b>Data:</b> ${d?d.split('-').reverse().join('/'):'Todas'}</p></div><table class="print-table"><thead><tr><th>Nome</th><th>Função</th><th>Atividade</th><th>Início turno</th><th>Início almoço</th><th>Término almoço</th><th>Término turno</th><th>Assinatura</th></tr></thead><tbody>${rs.map(r=>`<tr><td>${esc(r.nome)}</td><td>${esc(r.funcao)}</td><td>${esc(r.atividade)}</td><td>${r.inicio}</td><td>${r.almocoI}</td><td>${r.almocoF}</td><td>${r.fim}</td><td style="min-width:110px;height:34px"></td></tr>`).join('')}</tbody></table><div class="signature"><div>Responsável pelo apontamento</div><div>Responsável pela conferência</div></div></div>`).join('')}
+$('printDate').value=new Date().toISOString().slice(0,10);$('printDate').onchange=renderPrint;$('printLocal').onchange=renderPrint;$('doPrint').onclick=()=>{renderPrint();window.print()};
+ document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{document.querySelectorAll('[data-tab]').forEach(x=>x.classList.toggle('active',x===b));document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('hidden',x.id!==b.dataset.tab));if(b.dataset.tab==='print')renderPrint();if(b.dataset.tab==='monthly')renderMonthly()});
+</script></body></html>
