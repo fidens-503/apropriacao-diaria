@@ -180,13 +180,15 @@ restaurarNovo.addEventListener('click',()=>{if(!perfilPodeEditar())return;if(!co
 
 // Gerenciamento de administradores diretamente na tabela fidens_admins (sem Edge Function).
 const adminsBtn=document.createElement('button');adminsBtn.id='gerenciarAdminsBtn';adminsBtn.type='button';adminsBtn.textContent='Gerenciar administradores';adminsBtn.hidden=true;$('admin').querySelector('.admin-home-nav').append(adminsBtn);
-const adminsSec=document.createElement('section');adminsSec.id='gestaoAdmins';adminsSec.hidden=true;adminsSec.innerHTML='<h2>Gerenciar administradores</h2><p class="hint">Somente os e-mails desta lista conseguem fazer login em DADOS. Ao autorizar um e-mail novo, a conta de acesso é criada com a senha inicial informada. Ao remover, a pessoa deixa de conseguir entrar.</p><div class="grid"><div><label for="novoAdminEmail">E-mail que será autorizado</label><input id="novoAdminEmail" type="email" autocomplete="off" placeholder="usuario@fidens.com.br"></div><div><label for="novoAdminSenha">Senha inicial (mín. 8 caracteres)</label><input id="novoAdminSenha" type="password" minlength="8" autocomplete="new-password" placeholder="Senha que a pessoa usará no 1º acesso"></div><div><label for="novoAdminRole">Perfil</label><select id="novoAdminRole"><option value="admin">Administrador</option><option value="super_admin">Super Admin</option></select></div></div><p class="hint">Se a pessoa já tiver conta, a senha inicial é ignorada e o acesso é apenas liberado. Ela pode trocar a senha pelo botão “Esqueci minha senha”.</p><div class="actions"><button id="incluirAdmin" type="button">Autorizar administrador</button><button id="voltarAdmins" type="button" class="light">Voltar para DADOS</button></div><div id="listaAdmins"></div>';
+const adminsSec=document.createElement('section');adminsSec.id='gestaoAdmins';adminsSec.hidden=true;adminsSec.innerHTML='<h2>Gerenciar administradores</h2><p class="hint">Somente os e-mails desta lista conseguem fazer login em DADOS. Ao autorizar um e-mail novo, a conta de acesso é criada com a senha inicial informada. Ao remover, a pessoa deixa de conseguir entrar.</p><div class="grid"><div><label for="novoAdminEmail">E-mail que será autorizado</label><input id="novoAdminEmail" name="fidens-novo-usuario" type="email" autocomplete="off" data-lpignore="true" data-1p-ignore readonly placeholder="usuario@fidens.com.br"></div><div><label for="novoAdminSenha">Senha inicial (mín. 8 caracteres)</label><input id="novoAdminSenha" name="fidens-senha-inicial" type="password" minlength="8" autocomplete="new-password" data-lpignore="true" data-1p-ignore readonly placeholder="Senha que a pessoa usará no 1º acesso"></div><div><label for="novoAdminRole">Perfil</label><select id="novoAdminRole"><option value="admin">Administrador</option><option value="super_admin">Super Admin</option></select></div></div><p class="hint">Se a pessoa já tiver conta, a senha inicial é ignorada e o acesso é apenas liberado. Ela pode trocar a senha pelo botão “Esqueci minha senha”.</p><div class="actions"><button id="incluirAdmin" type="button">Autorizar administrador</button><button id="voltarAdmins" type="button" class="light">Voltar para DADOS</button></div><div id="listaAdmins"></div>';
 $('admin').after(adminsSec);
+function limparFormAdmin(){['novoAdminEmail','novoAdminSenha'].forEach(id=>{const el=$(id);el.value='';el.setAttribute('readonly','')});$('novoAdminRole').value='admin'}
+['novoAdminEmail','novoAdminSenha'].forEach(id=>{const el=$(id);const liberar=()=>el.removeAttribute('readonly');el.addEventListener('focus',liberar);el.addEventListener('pointerdown',liberar);el.addEventListener('keydown',liberar)});
 async function listarAdmins(){if(perfilApp!=='super_admin')return;const box=$('listaAdmins');box.replaceChildren();try{
  const {data,error}=await supabaseClient.from('fidens_admins').select('email,role,created_at').order('email');if(error)throw error;
  for(const a of data||[]){const row=document.createElement('div');row.style.cssText='padding:10px;border-bottom:1px solid #ddd;display:flex;flex-wrap:wrap;gap:10px;align-items:center';const label=document.createElement('span');label.style.flex='1 1 260px';label.textContent=a.email+' | '+(a.role==='super_admin'?'Super Admin':'Administrador');row.append(label);const rst=document.createElement('button');rst.type='button';rst.className='light';rst.textContent='Enviar redefinição de senha';rst.addEventListener('click',async()=>{rst.disabled=true;const {error:rErr}=await supabaseClient.auth.resetPasswordForEmail(a.email,{redirectTo:'https://fidens-503.github.io/apropriacao-diaria/'});rst.disabled=false;msg(rErr?'Erro ao enviar: '+rErr.message:'Link de redefinição enviado para '+a.email+'.')});row.append(rst);if(a.role==='admin'){const btn=document.createElement('button');btn.type='button';btn.className='danger';btn.textContent='Remover acesso';btn.addEventListener('click',async()=>{if(!confirm('Remover o acesso de '+a.email+'? A pessoa não conseguirá mais fazer login.'))return;btn.disabled=true;const {error:delError}=await supabaseClient.from('fidens_admins').delete().eq('email',a.email).eq('role','admin');if(delError){msg('Não foi possível remover: '+delError.message);btn.disabled=false;return}msg('Acesso removido. '+a.email+' não consegue mais fazer login.');await listarAdmins()});row.append(btn)}box.append(row)}
  }catch(e){msg('Falha ao consultar administradores: '+e.message)}}
-adminsBtn.addEventListener('click',()=>{if(perfilApp!=='super_admin')return;showBase('admin');$('admin').hidden=true;adminsSec.hidden=false;listarAdmins()});
+adminsBtn.addEventListener('click',()=>{if(perfilApp!=='super_admin')return;showBase('admin');$('admin').hidden=true;adminsSec.hidden=false;limparFormAdmin();[50,400,1200].forEach(t=>setTimeout(()=>{if(document.activeElement!==$('novoAdminEmail')&&document.activeElement!==$('novoAdminSenha'))limparFormAdmin()},t));listarAdmins()});
 $('voltarAdmins').addEventListener('click',()=>{adminsSec.hidden=true;showBase('admin')});
 const signupClient=window.supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY,{auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false,storageKey:'fidens_signup_tmp'}});
 $('incluirAdmin').addEventListener('click',async()=>{if(perfilApp!=='super_admin')return;const email=$('novoAdminEmail').value.trim().toLowerCase(),senha=$('novoAdminSenha').value,role=$('novoAdminRole').value==='super_admin'?'super_admin':'admin';if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)){msg('Informe um e-mail válido.');return}if(senha.length<8){msg('Informe uma senha inicial com pelo menos 8 caracteres.');return}const btn=$('incluirAdmin');btn.disabled=true;try{
@@ -205,6 +207,58 @@ show=function(destino){adminsSec.hidden=true;if(destino==='listas'&&!perfilPodeE
 supabaseClient.auth.onAuthStateChange((event,session)=>{authenticated=!!session;if(event==='SIGNED_OUT'){perfilApp=null;adminsSec.hidden=true}setTimeout(async()=>{await atualizarPerfilApp();if(session&&perfilApp&&$('login').hidden)showBase('admin')},0)});
 (async()=>{await carregarListasCompartilhadas();await atualizarPerfilApp()})();
 setInterval(()=>{if(!document.hidden&&$('listas').hidden&&adminsSec.hidden)carregarListasCompartilhadas(true)},60000);
+
+
+/* FIDENS: apontamentos compartilhados no Supabase (todos veem as mesmas folhas). */
+const TAB_AP='fidens_apontamentos',SYNC_KEY='fidens_sync_ids';
+let servidorAp=new Map(),syncFila=Promise.resolve();
+const apJson=r=>JSON.stringify(Object.keys(r).sort().reduce((o,k)=>(o[k]=r[k],o),{}));
+function lerSyncIds(){try{const a=JSON.parse(localStorage.getItem(SYNC_KEY)||'[]');return new Set(Array.isArray(a)?a:[])}catch(e){return new Set()}}
+function gravarSyncIds(s){try{localStorage.setItem(SYNC_KEY,JSON.stringify([...s]))}catch(e){}}
+function salvarCacheLocal(){try{localStorage.setItem(key,JSON.stringify(dados))}catch(e){}}
+async function buscarTodosAp(){let todos=[],de=0;const passo=1000;for(;;){const {data,error}=await supabaseClient.from(TAB_AP).select('id,registro').order('id').range(de,de+passo-1);if(error)throw error;todos.push(...(data||[]));if(!data||data.length<passo)break;de+=passo}return todos}
+async function inserirAp(regs){for(let i=0;i<regs.length;i+=500){const lote=regs.slice(i,i+500).map(r=>({id:r.id,registro:r}));const {error}=await supabaseClient.from(TAB_AP).upsert(lote,{onConflict:'id',ignoreDuplicates:true});if(error)throw error}}
+function reRenderVisivel(){try{if(!$('medicao').hidden)render();if(!$('resumo').hidden)renderResumo();if(!$('registros').hidden)renderAdminRecords();if(!$('listaImp').hidden)renderGroups()}catch(e){console.error(e)}}
+function carregarApontamentos(silencioso=true){
+ syncFila=syncFila.then(async()=>{try{
+  const remotos=await buscarTodosAp();
+  const mapa=new Map();remotos.forEach(x=>{if(x.registro&&typeof x.registro==='object')mapa.set(x.id,{...x.registro,id:x.id})});
+  const syncAntigo=lerSyncIds();
+  // Registros que existem só neste aparelho e nunca foram enviados: envia agora.
+  const pendentes=dados.filter(r=>r&&r.id&&!mapa.has(r.id)&&!syncAntigo.has(r.id));
+  if(pendentes.length){try{await inserirAp(pendentes);pendentes.forEach(r=>mapa.set(r.id,r));if(!silencioso)msg(pendentes.length+' apontamento(s) deste aparelho enviados para o servidor.')}catch(e){if(!silencioso)msg('Alguns apontamentos ainda não foram enviados: '+e.message)}}
+  const extras=dados.filter(r=>r&&r.id&&!mapa.has(r.id)&&!syncAntigo.has(r.id));
+  gravarSyncIds(new Set(mapa.keys()));
+  dados=[...mapa.values(),...extras];
+  servidorAp=new Map([...mapa].map(([id,r])=>[id,apJson(r)]));
+  salvarCacheLocal();reRenderVisivel();
+ }catch(e){console.error(e);if(!silencioso)msg('Não foi possível carregar os apontamentos do servidor: '+e.message)}});
+ return syncFila;
+}
+function enviarAlteracoes(){
+ const atual=new Map(dados.filter(r=>r&&r.id).map(r=>[r.id,r]));
+ const inserir=[],atualizar=[],excluir=[];
+ atual.forEach((r,id)=>{if(!servidorAp.has(id))inserir.push(r);else if(servidorAp.get(id)!==apJson(r))atualizar.push(r)});
+ servidorAp.forEach((_,id)=>{if(!atual.has(id))excluir.push(id)});
+ if(!inserir.length&&!atualizar.length&&!excluir.length)return;
+ inserir.concat(atualizar).forEach(r=>servidorAp.set(r.id,apJson(r)));excluir.forEach(id=>servidorAp.delete(id));
+ syncFila=syncFila.then(async()=>{
+  try{if(inserir.length){await inserirAp(inserir);const s=lerSyncIds();inserir.forEach(r=>s.add(r.id));gravarSyncIds(s)}}
+  catch(e){msg('Atenção: apontamento salvo só neste aparelho ('+e.message+'). Ele será enviado automaticamente quando a conexão voltar.')}
+  let erro=null;
+  for(const r of atualizar){const {error}=await supabaseClient.from(TAB_AP).update({registro:r,updated_at:new Date().toISOString()}).eq('id',r.id);if(error&&!erro)erro=error}
+  for(let i=0;i<excluir.length;i+=200){const {error}=await supabaseClient.from(TAB_AP).delete().in('id',excluir.slice(i,i+200));if(error&&!erro)erro=error}
+  if(erro)msg('Não foi possível alterar/excluir no servidor: '+erro.message);
+ });
+ carregarApontamentos(true);
+}
+persist=function(){salvarCacheLocal();enviarAlteracoes();return true};
+const showComSync=show;
+show=function(destino){showComSync(destino);if(['cadastro','impressao','medicao','resumo','registros'].includes(destino))carregarApontamentos(true)};
+$('listaImpBtn').addEventListener('click',()=>{if(!$('listaImp').hidden)carregarApontamentos(true)});
+carregarApontamentos(false);
+setInterval(()=>{if(!document.hidden)carregarApontamentos(true)},30000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)carregarApontamentos(true)});
 
 updateTotal();})();
 </script></body></html>
