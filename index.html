@@ -120,7 +120,10 @@ let perfilApp=null, listasRemotasCarregadas=false, carregandoConfig=false;
 const categoriasCompartilhadas=['nomes','funcoes','locais','atividades','apontadores','encarregados'];
 const listaArray={nomes,funcoes,locais,atividades,apontadores,encarregados};
 function perfilPodeEditar(){return perfilApp==='admin'||perfilApp==='super_admin'}
+let assinaturaListas='';
+function atualizarOpcoesColaboradores(){document.querySelectorAll('.colrow').forEach(row=>{[['.colnome',nomes,'Selecione o nome'],['.colfuncao',funcoes,'Selecione a função']].forEach(([sel,arr,ph])=>{const el=row.querySelector(sel);const atual=el.value;el.replaceChildren(new Option(ph,''));arr.forEach(v=>el.add(new Option(v,v)));if(atual&&!arr.includes(atual))el.add(new Option(atual,atual));el.value=atual})})}
 function definirListasCompartilhadas(payload){
+ const assinatura=JSON.stringify(payload||{});if(assinatura===assinaturaListas)return;assinaturaListas=assinatura;
  for(const k of categoriasCompartilhadas){
   if(Array.isArray(payload[k])&&payload[k].every(v=>typeof v==='string')&&payload[k].length){
    listaArray[k].splice(0,listaArray[k].length,...new Set(payload[k].map(v=>v.trim()).filter(Boolean)));
@@ -131,7 +134,7 @@ function definirListasCompartilhadas(payload){
   Object.keys(autoFunc).forEach(k=>delete autoFunc[k]);Object.assign(autoFunc,payload.autoFunc);
  }
  localStorage.removeItem('fidens_autoFunc');
- refreshLists();resetCols();if(!$('listas').hidden)renderEditors();
+ refreshLists();atualizarOpcoesColaboradores();if(!$('listas').hidden)renderEditors();
 }
 async function carregarListasCompartilhadas(silencioso=false){
  if(carregandoConfig)return;carregandoConfig=true;
@@ -204,7 +207,7 @@ $('incluirAdmin').addEventListener('click',async()=>{if(perfilApp!=='super_admin
  $('novoAdminEmail').value='';$('novoAdminSenha').value='';$('novoAdminRole').value='admin';msg(aviso);await listarAdmins()}catch(e){msg('Não foi possível autorizar esse e-mail: '+(e.message||'erro desconhecido'))}finally{btn.disabled=false}});
 const showBase=show;
 show=function(destino){adminsSec.hidden=true;if(destino==='listas'&&!perfilPodeEditar()){showBase('admin');msg('Somente administradores autorizados podem editar listas.');return}showBase(destino)};
-supabaseClient.auth.onAuthStateChange((event,session)=>{authenticated=!!session;if(event==='SIGNED_OUT'){perfilApp=null;adminsSec.hidden=true}setTimeout(async()=>{await atualizarPerfilApp();if(session&&perfilApp&&$('login').hidden)showBase('admin')},0)});
+supabaseClient.auth.onAuthStateChange((event,session)=>{authenticated=!!session;if(event==='SIGNED_OUT'){perfilApp=null;adminsSec.hidden=true}setTimeout(async()=>{await atualizarPerfilApp();if(event==='SIGNED_IN'&&session&&perfilApp&&!$('login').hidden)showBase('admin')},0)});
 (async()=>{await carregarListasCompartilhadas();await atualizarPerfilApp()})();
 setInterval(()=>{if(!document.hidden&&$('listas').hidden&&adminsSec.hidden)carregarListasCompartilhadas(true)},60000);
 
