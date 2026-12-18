@@ -260,5 +260,53 @@ carregarApontamentos(false);
 setInterval(()=>{if(!document.hidden)carregarApontamentos(true)},30000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)carregarApontamentos(true)});
 
+
+/* FIDENS: filtro por dia e impressão de várias folhas selecionadas. */
+const selImp=new Set();let gruposVisiveis=new Map();
+(function(){
+ const css=document.createElement('style');css.textContent='#gruposImp .linhaImp{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:10px;border-bottom:1px solid #ddd}#gruposImp .linhaImp label{display:flex;gap:10px;align-items:center;flex:1 1 260px;margin:0;font-weight:400;cursor:pointer}#gruposImp input[type=checkbox]{width:22px!important;height:22px!important;min-height:0!important;padding:0!important;margin:0;flex:0 0 auto;accent-color:#008e81;cursor:pointer}#gruposImp .linhaImp.sel{background:#e8f5f0}';document.head.append(css);
+ const lab=document.createElement('label');lab.htmlFor='filtroImpDia';lab.textContent='Filtrar por dia (opcional)';lab.style.marginTop='12px';
+ const inp=document.createElement('input');inp.type='date';inp.id='filtroImpDia';
+ $('filtroImpMes').after(lab,inp);
+ inp.addEventListener('change',()=>{if(inp.value)$('filtroImpMes').value=inp.value.slice(0,7);renderGroups()});
+ $('filtroImpMes').addEventListener('change',()=>{const d=$('filtroImpDia').value;if(d&&!d.startsWith($('filtroImpMes').value))$('filtroImpDia').value='';renderGroups()});
+ $('todosImp').addEventListener('click',()=>{$('filtroImpDia').value='';renderGroups()});
+ const acoes=$('todosImp').parentElement;
+ const mk=(id,txt,cls)=>{const b=document.createElement('button');b.type='button';b.id=id;b.textContent=txt;if(cls)b.className=cls;acoes.append(b);return b};
+ mk('selTodasImp','Selecionar todas','light').addEventListener('click',()=>{gruposVisiveis.forEach((_,k)=>selImp.add(k));renderGroups()});
+ mk('limparSelImp','Limpar seleção','light').addEventListener('click',()=>{selImp.clear();renderGroups()});
+ mk('imprimirSelImp','Imprimir selecionadas (0)').addEventListener('click',imprimirSelecionadas);
+})();
+function abrirFolhaImp(d,l,rs){$('printData').value=d;$('printLocal').value=l;$('encarregado').value=rs[0]?.encarregado||'';$('apontador').value=rs[0]?.apontador||'';show('impressao');$('imprimir').click()}
+renderGroups=function(){
+ const mes=$('filtroImpMes').value,dia=$('filtroImpDia')?.value||'';
+ const groups=new Map();
+ dados.filter(r=>dia?r.data===dia:(!mes||r.data.startsWith(mes))).forEach(r=>{const k=r.data+'|'+r.local;if(!groups.has(k))groups.set(k,[]);groups.get(k).push(r)});
+ gruposVisiveis=groups;
+ const box=$('gruposImp');box.replaceChildren();
+ const entries=[...groups.entries()].sort((a,b)=>b[0].localeCompare(a[0]));
+ if(!entries.length){box.textContent='Nenhuma apropriação encontrada para o filtro selecionado.'}
+ entries.forEach(([k,rs])=>{
+  const [d,l]=k.split('|');const row=document.createElement('div');row.className='linhaImp'+(selImp.has(k)?' sel':'');
+  const lab=document.createElement('label');const cb=document.createElement('input');cb.type='checkbox';cb.checked=selImp.has(k);cb.setAttribute('aria-label','Selecionar folha '+br(d)+' '+l);
+  cb.addEventListener('change',()=>{cb.checked?selImp.add(k):selImp.delete(k);row.classList.toggle('sel',cb.checked);atualizarContadorImp()});
+  lab.append(cb,document.createTextNode(br(d)+' | '+l+' | '+rs.length+' colaborador(es)'));
+  const b=document.createElement('button');b.type='button';b.textContent='Abrir / Imprimir';b.addEventListener('click',()=>abrirFolhaImp(d,l,rs));
+  row.append(lab,b);box.append(row);
+ });
+ atualizarContadorImp();
+};
+function atualizarContadorImp(){const n=[...selImp].filter(k=>gruposVisiveis.has(k)).length;const b=$('imprimirSelImp');if(b){b.textContent='Imprimir selecionadas ('+n+')';b.disabled=!n}}
+function imprimirSelecionadas(){
+ const keys=[...selImp].filter(k=>gruposVisiveis.has(k)).sort();
+ if(!keys.length){msg('Marque pelo menos uma folha para imprimir.');return}
+ let html='';
+ for(const k of keys){const [d,l]=k.split('|');const rs=dados.filter(r=>r.data===d&&r.local===l);if(!rs.length)continue;$('printData').value=d;$('printLocal').value=l;$('encarregado').value=rs[0].encarregado||'';$('apontador').value=rs[0].apontador||'';$('imprimir').click();html+=$('printArea').innerHTML}
+ if(!html){msg('Nenhum registro encontrado nas folhas selecionadas.');return}
+ $('printArea').innerHTML=html;$('previewContent').innerHTML=html;
+ setTimeout(()=>window.print(),300);
+}
+renderGroups();
+
 updateTotal();})();
 </script></body></html>
