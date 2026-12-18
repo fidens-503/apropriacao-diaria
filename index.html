@@ -116,61 +116,78 @@ exportHtmlExcel=function(filename,html){xlsxDownload(filename.replace(/\.xls$/i,
 const oldXlsx=$('xlsx'),newXlsx=oldXlsx.cloneNode(true);oldXlsx.replaceWith(newXlsx);newXlsx.textContent='Exportar Excel (.xlsx)';newXlsx.addEventListener('click',medicaoXlsx);
 
 /* FIDENS: listas compartilhadas e administracao Supabase. Apontamentos permanecem locais. */
-let perfilApp=null, listasRemotasCarregadas=false;
+let perfilApp=null, listasRemotasCarregadas=false, carregandoConfig=false;
 const categoriasCompartilhadas=['nomes','funcoes','locais','atividades','apontadores','encarregados'];
 const listaArray={nomes,funcoes,locais,atividades,apontadores,encarregados};
-const valoresIniciais=Object.fromEntries(categoriasCompartilhadas.map(k=>[k,[...listaArray[k]]]));
 function perfilPodeEditar(){return perfilApp==='admin'||perfilApp==='super_admin'}
 function definirListasCompartilhadas(payload){
- for(const k of categoriasCompartilhadas){if(Array.isArray(payload[k])&&payload[k].every(v=>typeof v==='string')&&payload[k].length){listaArray[k].splice(0,listaArray[k].length,...new Set(payload[k].map(v=>v.trim()).filter(Boolean)));localStorage.removeItem('fidens_lista_'+k)}}
- if(payload.autoFunc&&typeof payload.autoFunc==='object'&&!Array.isArray(payload.autoFunc)){
-  Object.keys(autoFunc).forEach(k=>delete autoFunc[k]);Object.assign(autoFunc,payload.autoFunc);localStorage.removeItem('fidens_autoFunc');
+ for(const k of categoriasCompartilhadas){
+  if(Array.isArray(payload[k])&&payload[k].every(v=>typeof v==='string')&&payload[k].length){
+   listaArray[k].splice(0,listaArray[k].length,...new Set(payload[k].map(v=>v.trim()).filter(Boolean)));
+  }
+  localStorage.removeItem('fidens_lista_'+k);
  }
+ if(payload.autoFunc&&typeof payload.autoFunc==='object'&&!Array.isArray(payload.autoFunc)){
+  Object.keys(autoFunc).forEach(k=>delete autoFunc[k]);Object.assign(autoFunc,payload.autoFunc);
+ }
+ localStorage.removeItem('fidens_autoFunc');
  refreshLists();resetCols();if(!$('listas').hidden)renderEditors();
 }
-async function carregarListasCompartilhadas(){
- const {data,error}=await supabaseClient.from('app_shared_data').select('data').eq('id','listas').single();
- if(error){msg('Não foi possível carregar listas compartilhadas: '+error.message);return}
- const payload=data?.data||{};
- if(Object.keys(payload).length){definirListasCompartilhadas(payload);listasRemotasCarregadas=true}
- else {listasRemotasCarregadas=true;msg('As listas compartilhadas ainda estão vazias. O Super Admin deve publicar as listas iniciais em DADOS.')}
+async function carregarListasCompartilhadas(silencioso=false){
+ if(carregandoConfig)return;carregandoConfig=true;
+ try{
+  const {data,error}=await supabaseClient.from('fidens_config').select('dados').eq('id',1).single();
+  if(error){if(!silencioso)msg('Não foi possível carregar as listas compartilhadas: '+error.message);return}
+  const payload=data?.dados&&typeof data.dados==='object'?data.dados:{};
+  if(Object.keys(payload).length){definirListasCompartilhadas(payload);listasRemotasCarregadas=true;avisoListas.textContent='Listas e cargos sincronizados com o Supabase.';}
+  else {listasRemotasCarregadas=true;avisoListas.textContent='As listas compartilhadas ainda não foram publicadas. O Super Admin pode publicar as listas atuais clicando em “Salvar listas”.';}
+ }catch(e){if(!silencioso)msg('Erro ao carregar listas: '+e.message)}finally{carregandoConfig=false}
 }
 async function atualizarPerfilApp(){
  perfilApp=null;
  const {data:authData}=await supabaseClient.auth.getUser();
- if(authData?.user){const {data,error}=await supabaseClient.from('app_admins').select('role').eq('user_id',authData.user.id).maybeSingle();if(!error)perfilApp=data?.role||null}
- const editor=$('salvarListas');editor.disabled=!perfilPodeEditar();
- $('restaurarListas').disabled=!perfilPodeEditar();
+ if(authData?.user?.email){
+  const {data,error}=await supabaseClient.from('fidens_admins').select('role').eq('email',authData.user.email.toLowerCase()).maybeSingle();
+  if(!error)perfilApp=data?.role||null;
+ }
+ const editor=$('salvarListas');if(editor)editor.disabled=!perfilPodeEditar();
+ const restaurar=$('restaurarListas');if(restaurar)restaurar.disabled=!perfilPodeEditar();
  const btn=$('gerenciarAdminsBtn');if(btn)btn.hidden=perfilApp!=='super_admin';
+ if(authData?.user&&!perfilApp&&$('status'))msg('Acesso autenticado. Seu e-mail ainda não possui permissão de administrador.');
 }
-const avisoListas=document.createElement('p');avisoListas.className='hint';avisoListas.id='avisoListas';
-$('listas').insertBefore(avisoListas,$('editores'));
+const avisoListas=document.createElement('p');avisoListas.className='hint';avisoListas.id='avisoListas';$('listas').insertBefore(avisoListas,$('editores'));
 const salvarOriginal=$('salvarListas');const salvarNovo=salvarOriginal.cloneNode(true);salvarOriginal.replaceWith(salvarNovo);
 salvarNovo.addEventListener('click',async()=>{
  if(!perfilPodeEditar()){msg('Apenas administradores autorizados podem alterar listas.');return}
- const payload={};for(const k of categoriasCompartilhadas){let values=[...new Set(($('lista_'+k)?.value||'').split('\n').map(v=>v.trim()).filter(Boolean))];if(!values.length){msg('Lista vazia: '+k);return}payload[k]=values}
+ const payload={};
+ for(const k of categoriasCompartilhadas){let values=[...new Set(($('lista_'+k)?.value||'').split('\n').map(v=>v.trim()).filter(Boolean))];if(!values.length){msg('Lista vazia: '+k);return}payload[k]=values}
  payload.autoFunc={};document.querySelectorAll('[data-nome-cargo]').forEach(el=>{if(el.value)payload.autoFunc[el.dataset.nomeCargo]=el.value});
- const {data,error}=await supabaseClient.from('app_shared_data').update({data:payload,updated_at:new Date().toISOString()}).eq('id','listas').select('id');
- if(error||!data?.length){msg('Falha ao salvar no Supabase: '+(error?.message||'sem permissão'));return}
- definirListasCompartilhadas(payload);msg('Listas atualizadas no Supabase para todos os usuários.');
+ salvarNovo.disabled=true;
+ try{
+  const {data,error}=await supabaseClient.from('fidens_config').update({dados:payload,updated_at:new Date().toISOString()}).eq('id',1).select('id');
+  if(error||!data?.length){msg('Falha ao salvar no Supabase: '+(error?.message||'nenhuma linha atualizada; confira as permissões RLS.'));return}
+  definirListasCompartilhadas(payload);listasRemotasCarregadas=true;msg('Listas e cargos publicados no Supabase. Os demais usuários receberão as alterações.');
+ }catch(e){msg('Erro ao salvar no Supabase: '+e.message)}finally{salvarNovo.disabled=!perfilPodeEditar()}
 });
 const restaurarOriginal=$('restaurarListas'),restaurarNovo=restaurarOriginal.cloneNode(true);restaurarOriginal.replaceWith(restaurarNovo);
-restaurarNovo.addEventListener('click',()=>{if(!perfilPodeEditar())return;for(const k of categoriasCompartilhadas)$('lista_'+k).value=valoresIniciais[k].join('\n');msg('Listas iniciais carregadas no editor. Clique em Salvar listas para publicar no Supabase.')});
-  const adminsBtn=document.createElement('button');adminsBtn.id='gerenciarAdminsBtn';adminsBtn.type='button';adminsBtn.textContent='Gerenciar administradores';adminsBtn.hidden=true;$('admin').querySelector('.admin-home-nav').append(adminsBtn);
-  const adminsSec=document.createElement('section');adminsSec.id='gestaoAdmins';adminsSec.hidden=true;adminsSec.innerHTML='<h2>Gerenciar administradores</h2><p class="hint">Convide pelo e-mail e gerencie as permissões. Exclusivo do Super Admin.</p><label for="novoAdminEmail">E-mail</label><input id="novoAdminEmail" type="email" placeholder="usuario@fidens.com.br"><div class="actions"><button id="incluirAdmin" type="button">Adicionar e enviar convite</button><button id="voltarAdmins" type="button" class="light">Voltar para DADOS</button></div><div id="listaAdmins"></div>';
-  $('admin').after(adminsSec);
-  async function adminApi(action,email){const {data,error}=await supabaseClient.functions.invoke('fidens-admin',{body:{action,email}});if(error)throw Error(error.message);if(data?.error)throw Error(data.error);return data}
-  async function listarAdmins(){if(perfilApp!=='super_admin')return;const box=$('listaAdmins');box.replaceChildren();try{const {admins}=await adminApi('list');for(const a of admins||[]){const row=document.createElement('div');row.style.cssText='padding:10px;border-bottom:1px solid #ddd;display:flex;flex-wrap:wrap;gap:10px;align-items:center';const text=document.createElement('span');text.textContent=a.email+' | '+a.role+' | '+a.status;row.append(text);if(a.role==='admin'){const btn=document.createElement('button');btn.type='button';btn.className='danger';btn.textContent='Remover acesso';btn.addEventListener('click',async()=>{if(!confirm('Remover acesso administrativo de '+a.email+'?'))return;try{await adminApi('remove',a.email);msg('Acesso removido.');await listarAdmins()}catch(e){msg(e.message)}});row.append(btn)}box.append(row)}}catch(e){msg('Falha ao consultar administradores: '+e.message)}}
-  adminsBtn.addEventListener('click',()=>{if(perfilApp!=='super_admin')return;show('admin');$('admin').hidden=true;adminsSec.hidden=false;listarAdmins()});
-  $('voltarAdmins').addEventListener('click',()=>{adminsSec.hidden=true;show('admin')});
-  $('incluirAdmin').addEventListener('click',async()=>{if(perfilApp!=='super_admin')return;const email=$('novoAdminEmail').value.trim().toLowerCase();if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)){msg('Informe um e-mail válido.');return}const btn=$('incluirAdmin');btn.disabled=true;try{const result=await adminApi('invite',email);msg(result.message||'Convite processado.');$('novoAdminEmail').value='';await listarAdmins()}catch(e){msg('Não foi possível enviar convite: '+e.message)}finally{btn.disabled=false}});
-// Impede acesso ao editor para usuários comuns, inclusive com sessão válida.
+restaurarNovo.addEventListener('click',()=>{if(!perfilPodeEditar())return;if(!confirm('Carregar as listas e cargos originais deste arquivo no editor? Isso só será publicado depois de clicar em “Salvar listas”.'))return;for(const k of categoriasCompartilhadas)$('lista_'+k).value=listaArray[k].join('\n');msg('Listas originais carregadas no editor. Clique em Salvar listas para publicar no Supabase.')});
+
+// Gerenciamento de administradores diretamente na tabela fidens_admins (sem Edge Function).
+const adminsBtn=document.createElement('button');adminsBtn.id='gerenciarAdminsBtn';adminsBtn.type='button';adminsBtn.textContent='Gerenciar administradores';adminsBtn.hidden=true;$('admin').querySelector('.admin-home-nav').append(adminsBtn);
+const adminsSec=document.createElement('section');adminsSec.id='gestaoAdmins';adminsSec.hidden=true;adminsSec.innerHTML='<h2>Gerenciar administradores</h2><p class="hint">Autorize ou remova e-mails com acesso de administrador. Esta ação não envia convite nem cria a conta de autenticação.</p><label for="novoAdminEmail">E-mail que será autorizado</label><input id="novoAdminEmail" type="email" placeholder="usuario@fidens.com.br"><div class="actions"><button id="incluirAdmin" type="button">Autorizar administrador</button><button id="voltarAdmins" type="button" class="light">Voltar para DADOS</button></div><div id="listaAdmins"></div>';
+$('admin').after(adminsSec);
+async function listarAdmins(){if(perfilApp!=='super_admin')return;const box=$('listaAdmins');box.replaceChildren();try{
+ const {data,error}=await supabaseClient.from('fidens_admins').select('email,role,created_at').order('email');if(error)throw error;
+ for(const a of data||[]){const row=document.createElement('div');row.style.cssText='padding:10px;border-bottom:1px solid #ddd;display:flex;flex-wrap:wrap;gap:10px;align-items:center';const label=document.createElement('span');label.textContent=a.email+' | '+(a.role==='super_admin'?'Super Admin':'Administrador');row.append(label);if(a.role==='admin'){const btn=document.createElement('button');btn.type='button';btn.className='danger';btn.textContent='Remover acesso';btn.addEventListener('click',async()=>{if(!confirm('Remover o acesso administrativo de '+a.email+'?'))return;btn.disabled=true;const {error:delError}=await supabaseClient.from('fidens_admins').delete().eq('email',a.email).eq('role','admin');if(delError){msg('Não foi possível remover: '+delError.message);btn.disabled=false;return}msg('Acesso administrativo removido.');await listarAdmins()});row.append(btn)}box.append(row)}
+ }catch(e){msg('Falha ao consultar administradores: '+e.message)}}
+adminsBtn.addEventListener('click',()=>{if(perfilApp!=='super_admin')return;showBase('admin');$('admin').hidden=true;adminsSec.hidden=false;listarAdmins()});
+$('voltarAdmins').addEventListener('click',()=>{adminsSec.hidden=true;showBase('admin')});
+$('incluirAdmin').addEventListener('click',async()=>{if(perfilApp!=='super_admin')return;const email=$('novoAdminEmail').value.trim().toLowerCase();if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)){msg('Informe um e-mail válido.');return}if(email==='rodrigo.bachiao@fidens.com.br'){msg('Este e-mail já é o Super Admin principal.');return}const btn=$('incluirAdmin');btn.disabled=true;try{const {error}=await supabaseClient.from('fidens_admins').insert({email,role:'admin'});if(error)throw error;$('novoAdminEmail').value='';msg('E-mail autorizado como administrador. A pessoa precisa entrar no sistema com esse mesmo e-mail.');await listarAdmins()}catch(e){msg('Não foi possível autorizar esse e-mail: '+(e.message||'erro desconhecido'))}finally{btn.disabled=false}});
 const showBase=show;
 show=function(destino){adminsSec.hidden=true;if(destino==='listas'&&!perfilPodeEditar()){showBase('admin');msg('Somente administradores autorizados podem editar listas.');return}showBase(destino)};
-const loginFormOriginal=$('loginForm');loginFormOriginal.addEventListener('submit',()=>setTimeout(async()=>{await atualizarPerfilApp();},600));
-supabaseClient.auth.onAuthStateChange((event)=>{setTimeout(async()=>{await atualizarPerfilApp();if(event==='SIGNED_OUT'){$('gestaoAdmins').hidden=true}},0)});
+supabaseClient.auth.onAuthStateChange((event,session)=>{authenticated=!!session;if(event==='SIGNED_OUT'){perfilApp=null;adminsSec.hidden=true}setTimeout(async()=>{await atualizarPerfilApp();if(session&&perfilApp&&$('login').hidden)showBase('admin')},0)});
 (async()=>{await carregarListasCompartilhadas();await atualizarPerfilApp()})();
-setInterval(()=>{if(!document.hidden)carregarListasCompartilhadas()},60000);
+setInterval(()=>{if(!document.hidden&&$('listas').hidden&&adminsSec.hidden)carregarListasCompartilhadas(true)},60000);
 
 updateTotal();})();
 </script></body></html>
